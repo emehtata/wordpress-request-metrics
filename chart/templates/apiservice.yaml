@@ -1,0 +1,21 @@
+{{- $apiServiceCA := .Values.apiService.caBundle -}}
+{{- if empty $apiServiceCA -}}
+  {{- $existingAPIService := lookup "apiregistration.k8s.io/v1" "APIService" "" "v1beta1.external.metrics.k8s.io" -}}
+  {{- if $existingAPIService -}}
+    {{- $apiServiceCA = $existingAPIService.spec.caBundle | b64dec -}}
+  {{- end -}}
+{{- end -}}
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: v1beta1.external.metrics.k8s.io
+spec:
+  group: external.metrics.k8s.io
+  version: v1beta1
+  groupPriorityMinimum: 100
+  versionPriority: 100
+  service:
+    namespace: {{ .Release.Namespace }}
+    name: wordpress-request-metrics
+    port: 443
+  caBundle: {{ required "apiService.caBundle must contain the serving CA certificate" $apiServiceCA | b64enc | quote }}

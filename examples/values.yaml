@@ -1,0 +1,11 @@
+image:
+  repository: registry.example.com/wordpress-request-metrics
+  tag: "0.1.2"
+
+targetNamespaces:
+  - site-one
+  - site-two
+
+podSelector:
+  key: app
+  value: wordpress

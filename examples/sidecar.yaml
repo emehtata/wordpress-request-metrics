@@ -1,0 +1,33 @@
+# Adapt this fragment to your WordPress Deployment's spec.template.spec.
+# Its pod template must also have the label app: wordpress (or your configured selector).
+containers:
+  - name: request-counter
+    image: registry.example.com/wordpress-request-metrics:0.1.2
+    command: ["python3", "/app/request_counter.py"]
+    ports:
+      - name: request-metrics
+        containerPort: 9100
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        cpu: 50m
+        memory: 32Mi
+    startupProbe:
+      httpGet:
+        path: /livez
+        port: request-metrics
+      periodSeconds: 5
+      timeoutSeconds: 3
+      failureThreshold: 12
+    livenessProbe:
+      httpGet:
+        path: /livez
+        port: request-metrics
+      timeoutSeconds: 3
+    readinessProbe:
+      httpGet:
+        path: /readyz
+        port: request-metrics
+      timeoutSeconds: 3

@@ -1,0 +1,14 @@
+{{- $requestHeaderCA := .Values.requestHeader.caBundle -}}
+{{- if empty $requestHeaderCA -}}
+  {{- $existingConfigMap := lookup "v1" "ConfigMap" .Release.Namespace "wordpress-request-metrics-auth" -}}
+  {{- if $existingConfigMap -}}
+    {{- $requestHeaderCA = index $existingConfigMap.data "requestheader-client-ca-file" -}}
+  {{- end -}}
+{{- end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wordpress-request-metrics-auth
+data:
+  requestheader-client-ca-file: |
+{{ required "requestHeader.caBundle must contain the aggregator client CA certificate" $requestHeaderCA | nindent 4 }}

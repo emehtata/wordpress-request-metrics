@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wordpress-request-metrics
+  labels:
+    app: wordpress-request-metrics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wordpress-request-metrics
+  template:
+    metadata:
+      labels:
+        app: wordpress-request-metrics
+      annotations:
+        checksum/requestheader: {{ include (print $.Template.BasePath "/requestheader-configmap.yaml") . | sha256sum }}
+        checksum/serving-ca: {{ include (print $.Template.BasePath "/apiservice.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: wordpress-request-metrics
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: external-metrics-api
+        command: ["python3", "/app/external_metrics_api.py"]
+        image: {{ printf "%s:%s" (required "image.repository is required" .Values.image.repository) (required "image.tag is required" .Values.image.tag) | quote }}
+        imagePullPolicy: Always
+        ports:
+        - name: https
+          containerPort: 8443
+        env:
+        - name: ALLOWED_NAMESPACES
+          value: {{ join "," (required "targetNamespaces must list at least one existing namespace" .Values.targetNamespaces) | quote }}
+        - name: POD_LABEL_KEY
+          value: {{ required "podSelector.key is required" .Values.podSelector.key | quote }}
+        - name: POD_LABEL_VALUE
+          value: {{ required "podSelector.value is required" .Values.podSelector.value | quote }}
+        - name: TLS_CERT
+          value: /tls/tls.crt
+        - name: TLS_KEY
+          value: /tls/tls.key
+        - name: REQUESTHEADER_CA
+          value: /var/run/requestheader/requestheader-client-ca-file
+        resources: {{- toYaml .Values.resources | nindent 10 }}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        readinessProbe:
+          tcpSocket:
+            port: https
+          periodSeconds: 10
+          timeoutSeconds: 3
+        livenessProbe:
+          tcpSocket:
+            port: https
+          periodSeconds: 10
+          timeoutSeconds: 3
+        startupProbe:
+          tcpSocket:
+            port: https
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
+        volumeMounts:
+        - name: tls
+          mountPath: /tls
+          readOnly: true
+        - name: requestheader
+          mountPath: /var/run/requestheader
+          readOnly: true
+      volumes:
+      - name: tls
+        secret:
+          secretName: wordpress-request-metrics-tls
+      - name: requestheader
+        configMap:
+          name: wordpress-request-metrics-auth
+          items:
+          - key: requestheader-client-ca-file
+            path: requestheader-client-ca-file

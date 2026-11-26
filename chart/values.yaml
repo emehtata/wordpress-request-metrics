@@ -1,0 +1,23 @@
+image:
+  repository: ""
+  tag: 0.1.2
+
+targetNamespaces: []
+
+podSelector:
+  key: app
+  value: wordpress
+
+requestHeader:
+  caBundle: ""
+
+apiService:
+  caBundle: ""
+
+resources:
+  limits:
+    cpu: 100m
+    memory: 64Mi
+  requests:
+    cpu: 10m
+    memory: 32Mi

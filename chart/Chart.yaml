@@ -1,0 +1,6 @@
+apiVersion: v2
+name: wordpress-request-metrics
+description: External metrics API for WordPress request-driven autoscaling
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
